@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Sistema de Fisioterapia - Prontuário</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <!-- LOGIN -->
+  <section id="view-login" class="login hidden">
+    <form id="form-login" class="card login-card">
+      <h1 class="dra" data-profissional></h1>
+      <p class="subtitulo">Fisioterapia - Acesso ao Prontuário</p>
+      <label>E-mail <input type="email" name="email" required autocomplete="username" /></label>
+      <label>Senha <input type="password" name="senha" required autocomplete="current-password" /></label>
+      <button type="submit" class="primario">Entrar</button>
+      <p id="login-erro" class="erro"></p>
+    </form>
+  </section>
+
+  <!-- APP -->
+  <main id="view-app" class="hidden">
+    <header class="topo">
+      <div>
+        <h1 class="dra" data-profissional></h1>
+        <p class="subtitulo">Fisioterapia - Ficha Clínica do Paciente</p>
+      </div>
+      <div class="usuario">
+        <span id="usuario-email"></span>
+        <button id="btn-sair" class="secundario">Sair</button>
+      </div>
+    </header>
+
+    <nav class="abas">
+      <button class="aba ativa" data-aba="cadastro">Cadastrar/Alterar Paciente</button>
+      <button class="aba" data-aba="consulta">Consultar Pacientes Cadastrados</button>
+    </nav>
+
+    <!-- CADASTRO -->
+    <section id="aba-cadastro" class="card">
+      <form id="form-paciente" novalidate>
+        <div class="grid">
+          <label>Nome Completo *<input name="nome" required /></label>
+          <label>Telefone<input name="telefone" inputmode="tel" /></label>
+          <label>CPF *<input name="cpf" required inputmode="numeric" maxlength="14" placeholder="000.000.000-00" /></label>
+          <label>Nascimento *<input name="data_nascimento" type="date" required /></label>
+          <label class="span2">Endereço<input name="endereco" /></label>
+          <label>Condição
+            <select name="condicao_clinica">
+              <option>Artrose</option><option>Escoliose</option><option>Tendinite</option>
+              <option>Hérnia de Disco</option><option>Bursite</option><option>Outra</option>
+            </select>
+          </label>
+          <label class="span2">Anamnese<textarea name="anamnese" rows="12"></textarea></label>
+          <label class="span2">Evolução<textarea name="evolucao" rows="5"></textarea></label>
+          <div class="span2">
+            <span class="rotulo">Anexos</span>
+            <input id="input-imagens" type="file" accept="image/*,application/pdf" multiple />
+            <ul id="lista-anexos" class="anexos"></ul>
+          </div>
+        </div>
+        <div class="botoes">
+          <button type="submit" id="btn-salvar" class="primario">Salvar Paciente</button>
+          <button type="button" id="btn-limpar" class="secundario">Limpar / Novo</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- CONSULTA -->
+    <section id="aba-consulta" class="card hidden">
+      <label class="busca">Buscar paciente por nome
+        <input id="input-busca" type="search" placeholder="Digite o nome..." />
+      </label>
+      <div class="tabela-wrap">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Nome Completo</th><th>CPF</th><th>Idade</th><th>Telefone</th><th>Condição</th><th>Imagens</th><th>Ações</th></tr>
+          </thead>
+          <tbody id="tbody-pacientes"></tbody>
+        </table>
+      </div>
+      <p id="consulta-vazia" class="vazio hidden">Nenhum paciente encontrado.</p>
+    </section>
+  </main>
+
+  <!-- MODAL -->
+  <dialog id="modal">
+    <div class="modal-topo">
+      <h2 id="modal-titulo"></h2>
+      <div>
+        <button id="modal-imprimir" class="secundario">Imprimir</button>
+        <button id="modal-fechar" class="secundario">Fechar</button>
+      </div>
+    </div>
+    <div id="modal-corpo"></div>
+  </dialog>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
