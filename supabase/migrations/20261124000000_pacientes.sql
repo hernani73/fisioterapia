@@ -42,6 +42,11 @@ create trigger pacientes_set_updated_at
 -- -------------------------------------------------------------
 alter table public.pacientes enable row level security;
 
+-- Projetos Supabase novos não concedem acesso automático às tabelas:
+-- apenas usuários logados podem acessar (e a RLS abaixo filtra por dono).
+revoke all on public.pacientes from anon;
+grant select, insert, update, delete on public.pacientes to authenticated;
+
 drop policy if exists "pacientes_select_own" on public.pacientes;
 create policy "pacientes_select_own" on public.pacientes
     for select to authenticated using (owner_id = auth.uid());
