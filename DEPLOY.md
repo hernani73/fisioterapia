@@ -34,7 +34,7 @@ npm run dev                    # http://localhost:5173
 ## 3. Deploy na Vercel
 
 1. O código está no GitHub em <https://github.com/hernani73/fisioterapia> (branch `main`). O `.gitignore` impede o envio de `.env.local`, do banco local `db/` e do instalador desktop `Deploy-fisioterapia/`.
-2. Em <https://vercel.com/new>, entre com a conta do GitHub e importe o repositório **hernani73/fisioterapia**. Mantenha o **Root Directory** na raiz: o `vercel.json` já indica o build de `web/`. Cada push na `main` gera um novo deploy automaticamente.
+2. Em <https://vercel.com/new>, entre com a conta do GitHub e importe o repositório **hernani73/fisioterapia**. Defina o **Root Directory** como `web` (a Vercel costuma detectar isso sozinha). O `web/vercel.json` configura o Vite e os headers de segurança. Cada push na `main` gera um novo deploy automaticamente.
 3. Em **Environment Variables**, adicione:
    - `VITE_SUPABASE_URL` = Project URL
    - `VITE_SUPABASE_ANON_KEY` = anon key
