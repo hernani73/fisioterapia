@@ -11,5 +11,13 @@ if (!url || !anonKey) {
   throw new Error('Supabase não configurado');
 }
 
+// Lido ANTES de criar o cliente, que consome e limpa o #hash da URL.
+const hash = new URLSearchParams(location.hash.slice(1));
+export const linkRecuperacao = {
+  ativo: hash.get('type') === 'recovery',
+  erro: hash.get('error_code') || null, // ex.: otp_expired (link vencido ou já usado)
+};
+if (linkRecuperacao.erro) history.replaceState(null, '', location.pathname);
+
 export const supabase = createClient(url, anonKey);
 export const BUCKET = 'imagens-pacientes';

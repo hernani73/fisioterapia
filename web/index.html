@@ -25,6 +25,29 @@
       <label>Senha <input type="password" name="senha" required autocomplete="current-password" /></label>
       <button type="submit" class="primario">Entrar</button>
       <p id="login-erro" class="erro"></p>
+      <button type="button" id="link-esqueci" class="link">Esqueci minha senha</button>
+    </form>
+
+    <!-- ESQUECI A SENHA -->
+    <form id="form-esqueci" class="card login-card hidden">
+      <h1 class="dra">Recuperar senha</h1>
+      <p class="subtitulo">Informe seu e-mail. Enviaremos um link para cadastrar uma nova senha.</p>
+      <label>E-mail <input type="email" name="email" required autocomplete="username" /></label>
+      <button type="submit" class="primario">Enviar link</button>
+      <p id="esqueci-msg" class="info"></p>
+      <button type="button" id="link-voltar" class="link">Voltar ao login</button>
+    </form>
+  </section>
+
+  <!-- NOVA SENHA (aberto pelo link do e-mail) -->
+  <section id="view-nova-senha" class="login hidden">
+    <form id="form-nova-senha" class="card login-card">
+      <h1 class="dra">Cadastrar nova senha</h1>
+      <p class="subtitulo">Escolha uma senha com pelo menos 8 caracteres.</p>
+      <label>Nova senha <input type="password" name="senha" required minlength="8" autocomplete="new-password" /></label>
+      <label>Confirmar senha <input type="password" name="confirmacao" required minlength="8" autocomplete="new-password" /></label>
+      <button type="submit" class="primario">Salvar nova senha</button>
+      <p id="nova-senha-erro" class="erro"></p>
     </form>
   </section>
 

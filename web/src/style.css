@@ -66,6 +66,11 @@ button:disabled { opacity: .6; cursor: wait; }
 .pequeno { padding: 4px 8px; font-size: .82rem; }
 
 .erro { color: var(--erro); min-height: 1.2em; margin: 0; font-size: .9rem; }
+.info { color: var(--verde); min-height: 1.2em; margin: 0; font-size: .9rem; }
+.link {
+  background: none; border: none; color: var(--verde); text-decoration: underline;
+  padding: 0; font-size: .9rem; justify-self: center;
+}
 
 .anexos { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .anexos li {

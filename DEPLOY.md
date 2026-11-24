@@ -50,6 +50,16 @@ vercel           # primeira vez: vincula o projeto
 vercel --prod
 ```
 
+## Recuperação de senha ("Esqueci minha senha")
+
+A tela de login tem o link **Esqueci minha senha**. Ele envia por e-mail um link que abre a tela **Cadastrar nova senha**. Para funcionar:
+
+1. **Authentication → URL Configuration**
+   - **Site URL**: `https://web-5k2p.vercel.app`
+   - **Redirect URLs**: adicione `https://web-5k2p.vercel.app/**` e, para testes locais, `http://localhost:5173/**`
+2. **Envio de e-mails**: o servidor de e-mail padrão do Supabase só envia para membros da equipe do projeto e tem limite de poucos e-mails por hora. Para enviar a qualquer usuário, configure um SMTP próprio em **Project Settings → Authentication → SMTP Settings** (ex.: Resend, Brevo, Gmail com senha de app).
+3. (Opcional) **Authentication → Emails → Reset Password**: traduza o modelo do e-mail para português.
+
 ## Segurança
 
 - Os dados de pacientes são dados de saúde (LGPD, dado sensível). A RLS garante que cada usuário logado só veja os próprios pacientes, e as imagens ficam num bucket **privado**, acessadas por links temporários de 10 minutos.

@@ -1,4 +1,4 @@
-import { supabase, BUCKET } from './supabase.js';
+import { supabase, BUCKET, linkRecuperacao } from './supabase.js';
 
 const PROFISSIONAL =
   import.meta.env.VITE_PROFISSIONAL || 'Dra. Flávia Alessandra Kaneziro Godinho de Souza';
@@ -86,10 +86,15 @@ function nomeExibicao(caminho) {
 // ---------------------------------------------------------------- autenticação
 document.querySelectorAll('[data-profissional]').forEach((el) => (el.textContent = PROFISSIONAL));
 
+let modoRecuperacao = linkRecuperacao.ativo;
+
 async function aplicarSessao(session) {
   usuario = session?.user ?? null;
+  const recuperando = modoRecuperacao && !!usuario;
+  $('#view-nova-senha').classList.toggle('hidden', !recuperando);
   $('#view-login').classList.toggle('hidden', !!usuario);
-  $('#view-app').classList.toggle('hidden', !usuario);
+  $('#view-app').classList.toggle('hidden', !usuario || recuperando);
+  if (recuperando) return;
   if (usuario) {
     $('#usuario-email').textContent = usuario.email;
     limparFormulario();
@@ -101,7 +106,62 @@ async function aplicarSessao(session) {
 
 supabase.auth.getSession().then(({ data }) => aplicarSessao(data.session));
 supabase.auth.onAuthStateChange((evento, session) => {
-  if (evento === 'SIGNED_IN' || evento === 'SIGNED_OUT') aplicarSessao(session);
+  if (evento === 'PASSWORD_RECOVERY') modoRecuperacao = true;
+  if (['SIGNED_IN', 'SIGNED_OUT', 'PASSWORD_RECOVERY'].includes(evento)) aplicarSessao(session);
+});
+
+if (linkRecuperacao.erro) {
+  $('#login-erro').textContent =
+    'O link de recuperação expirou ou já foi usado. Peça um novo em "Esqueci minha senha".';
+}
+
+// ---------------------------------------------------------------- esqueci a senha
+function mostrarEsqueci(sim) {
+  $('#form-login').classList.toggle('hidden', sim);
+  $('#form-esqueci').classList.toggle('hidden', !sim);
+  $('#esqueci-msg').textContent = '';
+  if (sim) $('#form-esqueci').email.value = $('#form-login').email.value;
+}
+$('#link-esqueci').addEventListener('click', () => mostrarEsqueci(true));
+$('#link-voltar').addEventListener('click', () => mostrarEsqueci(false));
+
+$('#form-esqueci').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = e.target.querySelector('button[type=submit]');
+  btn.disabled = true;
+  const { error } = await supabase.auth.resetPasswordForEmail(e.target.email.value.trim(), {
+    redirectTo: `${location.origin}/`,
+  });
+  btn.disabled = false;
+  // Mensagem neutra: não revela se o e-mail está cadastrado.
+  $('#esqueci-msg').className = error?.status === 429 ? 'erro' : 'info';
+  $('#esqueci-msg').textContent = error?.status === 429
+    ? 'Muitas tentativas. Aguarde alguns minutos e tente novamente.'
+    : 'Se este e-mail estiver cadastrado, você receberá um link em instantes. Verifique também o spam.';
+});
+
+$('#form-nova-senha').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const erro = $('#nova-senha-erro');
+  erro.textContent = '';
+  if (f.senha.value.length < 8) return (erro.textContent = 'A senha precisa ter pelo menos 8 caracteres.');
+  if (f.senha.value !== f.confirmacao.value) return (erro.textContent = 'As senhas não conferem.');
+  const btn = f.querySelector('button');
+  btn.disabled = true;
+  const { error } = await supabase.auth.updateUser({ password: f.senha.value });
+  btn.disabled = false;
+  if (error) {
+    erro.textContent = error.code === 'same_password'
+      ? 'A nova senha deve ser diferente da anterior.'
+      : `Não foi possível salvar: ${error.message}`;
+    return;
+  }
+  f.reset();
+  modoRecuperacao = false;
+  const { data } = await supabase.auth.getSession();
+  await aplicarSessao(data.session);
+  toast('Senha alterada com sucesso!');
 });
 
 $('#form-login').addEventListener('submit', async (e) => {
