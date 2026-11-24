@@ -1,0 +1,49 @@
+HELP.md
+target/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+### Web (Vite / Vercel) ###
+node_modules/
+web/dist/
+.env
+.env.local
+.env.*.local
+.vercel
+
+### Dados locais (não versionar dados de pacientes) ###
+db/
+*.mv.db
+
+### Instalador desktop e configurações locais ###
+Deploy-fisioterapia/
+.claude/
