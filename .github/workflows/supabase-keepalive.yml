@@ -1,0 +1,52 @@
+# Mantém o projeto Supabase (plano gratuito) ativo.
+#
+# O Supabase pausa projetos gratuitos que ficam ~7 dias sem atividade.
+# Este workflow faz uma consulta leve ao banco a cada 3 dias para evitar a pausa.
+#
+# Segredos necessários (Settings > Secrets and variables > Actions):
+#   SUPABASE_URL       — mesmo valor de VITE_SUPABASE_URL
+#   SUPABASE_ANON_KEY  — mesmo valor de VITE_SUPABASE_ANON_KEY (chave pública)
+#
+# A chave anon não tem permissão na tabela pacientes, então a consulta não lê
+# nenhum dado: o Postgres recusa a leitura, mas o pedido chega ao banco e conta
+# como atividade.
+
+name: Supabase keep-alive
+
+on:
+  schedule:
+    - cron: '0 12 */3 * *'   # a cada 3 dias, 12:00 UTC
+  workflow_dispatch:          # permite rodar manualmente pela aba Actions
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Consulta leve ao banco
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Defina os segredos SUPABASE_URL e SUPABASE_ANON_KEY."
+            exit 1
+          fi
+
+          status=$(curl -sS -o resposta.json -w '%{http_code}' \
+            "$SUPABASE_URL/rest/v1/pacientes?select=id&limit=1" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY")
+
+          echo "HTTP $status"
+          cat resposta.json; echo
+
+          # 2xx = consulta aceita; 401/403 = banco respondeu recusando a leitura
+          # (esperado, já que a chave anon não tem acesso). Qualquer outra coisa,
+          # como 5xx ou projeto pausado (540), é falha.
+          case "$status" in
+            2??|401|403) echo "Banco respondeu: projeto ativo." ;;
+            *) echo "::error::Resposta inesperada ($status). O projeto pode estar pausado."; exit 1 ;;
+          esac
