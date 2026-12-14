@@ -1,21 +1,22 @@
 # Mantém o projeto Supabase (plano gratuito) ativo.
 #
 # O Supabase pausa projetos gratuitos que ficam ~7 dias sem atividade.
-# Este workflow faz uma consulta leve ao banco a cada 3 dias para evitar a pausa.
+# Este workflow chama todo dia a função public.ping() (migração 20261214000100), que
+# chega de fato ao banco e conta como atividade.
 #
 # Segredos necessários (Settings > Secrets and variables > Actions):
 #   SUPABASE_URL       — mesmo valor de VITE_SUPABASE_URL
 #   SUPABASE_ANON_KEY  — mesmo valor de VITE_SUPABASE_ANON_KEY (chave pública)
 #
-# A chave anon não tem permissão na tabela pacientes, então a consulta não lê
-# nenhum dado: o Postgres recusa a leitura, mas o pedido chega ao banco e conta
-# como atividade.
+# A função só responde "ok": não lê nenhuma tabela nem dado de paciente.
+# Se o workflow falhar, o GitHub manda e-mail ao dono do repositório. Não ignore:
+# depois de ~7 dias sem atividade o Supabase pausa o projeto grátis.
 
 name: Supabase keep-alive
 
 on:
   schedule:
-    - cron: '0 12 */3 * *'   # a cada 3 dias, 12:00 UTC
+    - cron: '17 11 * * *'    # todo dia, 08:17 em Brasília
   workflow_dispatch:          # permite rodar manualmente pela aba Actions
 
 permissions: {}
@@ -35,18 +36,19 @@ jobs:
             exit 1
           fi
 
-          status=$(curl -sS -o resposta.json -w '%{http_code}' \
-            "$SUPABASE_URL/rest/v1/pacientes?select=id&limit=1" \
+          status=$(curl -sS -o resposta.json -w '%{http_code}' -X POST \
+            "$SUPABASE_URL/rest/v1/rpc/ping" \
             -H "apikey: $SUPABASE_ANON_KEY" \
-            -H "Authorization: Bearer $SUPABASE_ANON_KEY")
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            -H "Content-Type: application/json" -d '{}') || status=000
 
           echo "HTTP $status"
-          cat resposta.json; echo
+          cat resposta.json 2>/dev/null; echo
 
-          # 2xx = consulta aceita; 401/403 = banco respondeu recusando a leitura
-          # (esperado, já que a chave anon não tem acesso). Qualquer outra coisa,
-          # como 5xx ou projeto pausado (540), é falha.
-          case "$status" in
-            2??|401|403) echo "Banco respondeu: projeto ativo." ;;
-            *) echo "::error::Resposta inesperada ($status). O projeto pode estar pausado."; exit 1 ;;
-          esac
+          # 200 = banco respondeu. Qualquer outra coisa (projeto pausado, apagado,
+          # segredo errado) é falha, e o GitHub avisa por e-mail.
+          if [ "$status" != "200" ]; then
+            echo "::error::O banco não respondeu ($status). Confira no Supabase se o projeto está ativo e se os segredos SUPABASE_URL e SUPABASE_ANON_KEY são do projeto atual."
+            exit 1
+          fi
+          echo "Banco respondeu: projeto ativo."

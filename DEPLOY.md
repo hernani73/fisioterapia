@@ -14,9 +14,10 @@ O código Java original continua no repositório e não foi alterado.
 ## 1. Criar o projeto no Supabase
 
 1. Em <https://supabase.com>, crie um projeto. Escolha a região **South America (São Paulo)**.
-2. Abra **SQL Editor**, cole o conteúdo de
-   [`supabase/migrations/20261124000000_pacientes.sql`](supabase/migrations/20261124000000_pacientes.sql) e clique em **Run**.
-   Esse script cria a tabela, as regras de segurança (RLS) e o bucket de imagens.
+2. Abra **SQL Editor** e rode, nesta ordem, os arquivos de [`supabase/migrations`](supabase/migrations):
+   `20261124000000_pacientes.sql` (tabela, segurança RLS e bucket de imagens),
+   `20261214000000_documentos_opcionais_medicamentos.sql` (CPF e nascimento opcionais, remédios em uso) e
+   `20261214000100_ping.sql` (função usada pelo keep-alive).
 3. **Authentication → Sign In / Providers**: **desative "Allow new users to sign up"**. Isso impede que estranhos criem conta.
 4. **Authentication → Users → Add user → Create new user**: crie o usuário da profissional (e-mail + senha) e marque *Auto Confirm User*.
 5. **Project Settings → API**: copie a **Project URL** e a chave **anon / publishable**.
@@ -59,6 +60,20 @@ A tela de login tem o link **Esqueci minha senha**. Ele envia por e-mail um link
    - **Redirect URLs**: adicione `https://web-5k2p.vercel.app/**` e, para testes locais, `http://localhost:5173/**`
 2. **Envio de e-mails**: o servidor de e-mail padrão do Supabase só envia para membros da equipe do projeto e tem limite de poucos e-mails por hora. Para enviar a qualquer usuário, configure um SMTP próprio em **Project Settings → Authentication → SMTP Settings** (ex.: Resend, Brevo, Gmail com senha de app).
 3. (Opcional) **Authentication → Emails → Reset Password**: traduza o modelo do e-mail para português.
+
+## Manter o banco ativo (plano grátis)
+
+O Supabase pausa projetos grátis depois de ~7 dias sem uso. O workflow
+`.github/workflows/supabase-keepalive.yml` chama `public.ping()` todo dia. Ele precisa dos segredos
+`SUPABASE_URL` e `SUPABASE_ANON_KEY` (Settings → Secrets and variables → Actions) **do projeto atual**:
+ao recriar o projeto, atualize os dois. Se o workflow falhar, o GitHub manda e-mail.
+
+## Importar do aplicativo antigo (Java + H2)
+
+Na lista de pacientes, **Importar do aplicativo antigo** lê um arquivo `pacientes-antigos.json` e,
+se escolhida, a pasta de fotos `C:\fisioterapia\imagens`. Pacientes já cadastrados (mesmo CPF, ou
+mesmo nome e nascimento) são pulados. O JSON é gerado a partir do banco H2 do aplicativo antigo
+(`~/.fisioterapia/*.mv.db`) com a ferramenta `org.h2.tools.Script` que vem dentro do próprio `.jar`.
 
 ## Segurança
 
