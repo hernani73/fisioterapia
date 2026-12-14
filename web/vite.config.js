@@ -30,7 +30,7 @@ export default defineConfig({
         // Guarda apenas o "casco" do app (HTML/JS/CSS/ícones).
         // Nenhuma chamada ao Supabase é armazenada: dados de pacientes
         // nunca ficam em cache no aparelho.
-        globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
         navigateFallback: '/index.html',
         runtimeCaching: [],
         cleanupOutdatedCaches: true,

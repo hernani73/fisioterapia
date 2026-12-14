@@ -13,8 +13,7 @@
   <link rel="icon" href="/icon.svg" sizes="any" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
   <title>Sistema de Fisioterapia - Prontuário</title>
-  <link rel="stylesheet" href="/src/style.css" />
-</head>
+  </head>
 <body>
   <!-- LOGIN -->
   <section id="view-login" class="login hidden">
@@ -52,80 +51,144 @@
   </section>
 
   <!-- APP -->
-  <main id="view-app" class="hidden">
-    <header class="topo">
-      <div>
-        <h1 class="dra" data-profissional></h1>
-        <p class="subtitulo">Fisioterapia - Ficha Clínica do Paciente</p>
+  <main id="view-app" class="app hidden">
+    <header class="barra">
+      <div class="marca">
+        <img src="/icon.svg" alt="" width="34" height="34" />
+        <div>
+          <strong data-profissional></strong>
+          <span>Prontuário de fisioterapia</span>
+        </div>
       </div>
       <div class="usuario">
         <span id="usuario-email"></span>
-        <button id="btn-sair" class="secundario">Sair</button>
+        <button id="btn-sair" class="discreto">Sair</button>
       </div>
     </header>
 
-    <nav class="abas">
-      <button class="aba ativa" data-aba="cadastro">Cadastrar/Alterar Paciente</button>
-      <button class="aba" data-aba="consulta">Consultar Pacientes Cadastrados</button>
-    </nav>
-
-    <!-- CADASTRO -->
-    <section id="aba-cadastro" class="card">
-      <form id="form-paciente" novalidate>
-        <div class="grid">
-          <label>Nome Completo *<input name="nome" required /></label>
-          <label>Telefone<input name="telefone" inputmode="tel" /></label>
-          <label>CPF *<input name="cpf" required inputmode="numeric" maxlength="14" placeholder="000.000.000-00" /></label>
-          <label>Nascimento *<input name="data_nascimento" type="date" required /></label>
-          <label class="span2">Endereço<input name="endereco" /></label>
-          <label>Condição
-            <select name="condicao_clinica">
-              <option>Artrose</option><option>Escoliose</option><option>Tendinite</option>
-              <option>Hérnia de Disco</option><option>Bursite</option><option>Outra</option>
-            </select>
+    <div class="corpo">
+      <!-- LISTA DE PACIENTES -->
+      <aside class="lateral" aria-label="Pacientes">
+        <div class="lateral-topo">
+          <button id="btn-novo" class="primario largo">+ Novo paciente</button>
+          <label class="busca">
+            <span class="sr-only">Buscar paciente</span>
+            <input id="input-busca" type="search" placeholder="Buscar pelo nome" autocomplete="off" />
           </label>
-          <label class="span2">Anamnese<textarea name="anamnese" rows="12"></textarea></label>
-          <label class="span2">Evolução<textarea name="evolucao" rows="5"></textarea></label>
-          <div class="span2">
-            <span class="rotulo">Anexos</span>
-            <input id="input-imagens" type="file" accept="image/*,application/pdf" multiple />
-            <ul id="lista-anexos" class="anexos"></ul>
-          </div>
+          <p id="contagem" class="contagem"></p>
         </div>
-        <div class="botoes">
-          <button type="submit" id="btn-salvar" class="primario">Salvar Paciente</button>
-          <button type="button" id="btn-limpar" class="secundario">Limpar / Novo</button>
+        <ul id="lista-pacientes" class="lista-pacientes"></ul>
+        <p id="consulta-vazia" class="vazio hidden">Nenhum paciente encontrado.</p>
+        <div class="lateral-rodape">
+          <button id="btn-importar" class="discreto">Importar do aplicativo antigo</button>
         </div>
-      </form>
-    </section>
+      </aside>
 
-    <!-- CONSULTA -->
-    <section id="aba-consulta" class="card hidden">
-      <label class="busca">Buscar paciente por nome
-        <input id="input-busca" type="search" placeholder="Digite o nome..." />
-      </label>
-      <div class="tabela-wrap">
-        <table>
-          <thead>
-            <tr><th>ID</th><th>Nome Completo</th><th>CPF</th><th>Idade</th><th>Telefone</th><th>Condição</th><th>Imagens</th><th>Ações</th></tr>
-          </thead>
-          <tbody id="tbody-pacientes"></tbody>
-        </table>
-      </div>
-      <p id="consulta-vazia" class="vazio hidden">Nenhum paciente encontrado.</p>
-    </section>
+      <!-- ÁREA PRINCIPAL -->
+      <section class="principal" aria-live="polite">
+        <div id="tela-inicio" class="inicio">
+          <h2>Bem-vinda</h2>
+          <p>Escolha um paciente na lista para ver a ficha, ou cadastre um novo.</p>
+        </div>
+
+        <article id="tela-ficha" class="ficha hidden"></article>
+
+        <form id="form-paciente" class="formulario hidden" novalidate>
+          <div class="form-cabeca">
+            <button type="button" class="voltar discreto" data-voltar>Voltar</button>
+            <h2 id="form-titulo">Novo paciente</h2>
+            <p class="dica">Só o nome é obrigatório. Paciente sem documentos também pode ser cadastrado.</p>
+          </div>
+
+          <fieldset class="secao">
+            <legend>Dados pessoais</legend>
+            <div class="grid">
+              <label class="span2">Nome completo *<input name="nome" required autocomplete="off" /></label>
+              <label>Data de nascimento
+                <span class="com-sufixo">
+                  <input name="data_nascimento" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" autocomplete="off" />
+                  <span id="idade-viva" class="sufixo"></span>
+                </span>
+              </label>
+              <label>Telefone<input name="telefone" inputmode="tel" maxlength="15" placeholder="(15) 99999-9999" autocomplete="off" /></label>
+              <label><span>CPF <span class="opcional">se tiver</span></span><input name="cpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" autocomplete="off" /></label>
+              <label>Condição principal
+                <select name="condicao_clinica">
+                  <option>Artrose</option><option>Escoliose</option><option>Tendinite</option>
+                  <option>Hérnia de Disco</option><option>Bursite</option><option>Outra</option>
+                </select>
+              </label>
+              <label class="span2">Endereço<input name="endereco" autocomplete="off" /></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="secao">
+            <legend>Remédios em uso</legend>
+            <div id="lista-remedios" class="remedios"></div>
+            <p id="remedios-vazio" class="vazio-inline">Nenhum remédio informado.</p>
+            <button type="button" id="btn-add-remedio" class="secundario">+ Adicionar remédio</button>
+          </fieldset>
+
+          <fieldset class="secao">
+            <legend>Anamnese</legend>
+            <textarea name="anamnese" rows="14" aria-label="Anamnese"></textarea>
+          </fieldset>
+
+          <fieldset class="secao">
+            <legend>Evolução do tratamento</legend>
+            <textarea name="evolucao" rows="7" aria-label="Evolução do tratamento"></textarea>
+          </fieldset>
+
+          <fieldset class="secao">
+            <legend>Anexos</legend>
+            <label class="botao-arquivo secundario">Escolher fotos ou exames
+              <input id="input-imagens" type="file" accept="image/*,application/pdf" multiple />
+            </label>
+            <span class="dica">Imagens ou PDF, até 15 MB cada.</span>
+            <ul id="lista-anexos" class="anexos"></ul>
+          </fieldset>
+
+          <div class="barra-salvar">
+            <button type="button" class="secundario" data-voltar>Cancelar</button>
+            <button type="submit" id="btn-salvar" class="primario">Salvar paciente</button>
+          </div>
+        </form>
+      </section>
+    </div>
   </main>
 
-  <!-- MODAL -->
-  <dialog id="modal">
-    <div class="modal-topo">
-      <h2 id="modal-titulo"></h2>
-      <div>
-        <button id="modal-imprimir" class="secundario">Imprimir</button>
-        <button id="modal-fechar" class="secundario">Fechar</button>
-      </div>
+  <!-- IMPORTAR DO APLICATIVO ANTIGO -->
+  <dialog id="dlg-importar" aria-labelledby="imp-titulo">
+    <div class="dlg-topo">
+      <h2 id="imp-titulo">Importar do aplicativo antigo</h2>
+      <button type="button" class="discreto" data-fechar>Fechar</button>
     </div>
-    <div id="modal-corpo"></div>
+    <div class="dlg-corpo">
+      <ol class="passos">
+        <li>
+          <strong>Escolha o arquivo de pacientes</strong>
+          <span class="dica">É o arquivo <code>pacientes-antigos.json</code>, convertido do aplicativo antigo.</span>
+          <label class="botao-arquivo secundario">Escolher arquivo
+            <input id="imp-arquivo" type="file" accept=".json,application/json" />
+          </label>
+          <p id="imp-resumo" class="resumo"></p>
+        </li>
+        <li>
+          <strong>Escolha a pasta das fotos <span class="opcional">se tiver</span></strong>
+          <span class="dica">No computador antigo fica em <code>C:\fisioterapia\imagens</code>.</span>
+          <label class="botao-arquivo secundario">Escolher pasta
+            <input id="imp-pasta" type="file" webkitdirectory multiple />
+          </label>
+          <p id="imp-fotos" class="resumo"></p>
+        </li>
+      </ol>
+      <ul id="imp-avisos" class="avisos"></ul>
+      <p id="imp-progresso" class="progresso"></p>
+    </div>
+    <div class="dlg-rodape">
+      <button type="button" class="secundario" data-fechar>Cancelar</button>
+      <button type="button" id="imp-ok" class="primario" disabled>Importar</button>
+    </div>
   </dialog>
 
   <div id="toast" class="toast hidden"></div>
