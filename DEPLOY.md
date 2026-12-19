@@ -61,12 +61,26 @@ A tela de login tem o link **Esqueci minha senha**. Ele envia por e-mail um link
 2. **Envio de e-mails**: o servidor de e-mail padrão do Supabase só envia para membros da equipe do projeto e tem limite de poucos e-mails por hora. Para enviar a qualquer usuário, configure um SMTP próprio em **Project Settings → Authentication → SMTP Settings** (ex.: Resend, Brevo, Gmail com senha de app).
 3. (Opcional) **Authentication → Emails → Reset Password**: traduza o modelo do e-mail para português.
 
-## Manter o banco ativo (plano grátis)
+## Manter o banco e o site ativos (plano grátis)
 
 O Supabase pausa projetos grátis depois de ~7 dias sem uso. O workflow
-`.github/workflows/supabase-keepalive.yml` chama `public.ping()` todo dia. Ele precisa dos segredos
-`SUPABASE_URL` e `SUPABASE_ANON_KEY` (Settings → Secrets and variables → Actions) **do projeto atual**:
-ao recriar o projeto, atualize os dois. Se o workflow falhar, o GitHub manda e-mail.
+`.github/workflows/supabase-keepalive.yml` roda 2x por dia: chama `public.ping()`, tenta de novo
+se falhar e confere se o site na Vercel responde. Ele precisa dos segredos `SUPABASE_URL` e
+`SUPABASE_ANON_KEY` (Settings → Secrets and variables → Actions) **do projeto atual**: ao recriar
+o projeto, atualize os dois. Se o workflow falhar, o GitHub manda e-mail.
+
+**Restauração automática (opcional, recomendada):** crie um token em
+<https://supabase.com/dashboard/account/tokens> e cadastre dois segredos: `SUPABASE_ACCESS_TOKEN`
+(o token) e `SUPABASE_PROJECT_REF` (o trecho antes de `.supabase.co` na Project URL). Assim, se o
+projeto for pausado, o workflow pede a restauração sozinho e espera ele voltar. Também aceita o
+segredo `SITE_URL` se o endereço da Vercel mudar.
+
+Limites do plano grátis: o Supabase só garante que o projeto nunca pausa no plano **Pro**
+(a partir de US$ 25/mês). O workflow reduz muito o risco, mas não o elimina. Projetos pausados há
+mais de 90 dias não podem mais ser restaurados, então mantenha backups. A Vercel não pausa
+deploys no plano Hobby, mas esse plano é para uso não comercial; para um consultório, avalie o Pro.
+O GitHub desativa workflows agendados após 60 dias sem commits no repositório: se parar de rodar,
+reative em Actions.
 
 ## Importar do aplicativo antigo (Java + H2)
 

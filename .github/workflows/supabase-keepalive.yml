@@ -1,54 +1,107 @@
-# Mantém o projeto Supabase (plano gratuito) ativo.
+# Mantém o Supabase (plano gratuito) e o site na Vercel ativos.
 #
-# O Supabase pausa projetos gratuitos que ficam ~7 dias sem atividade.
-# Este workflow chama todo dia a função public.ping() (migração 20261214000100), que
-# chega de fato ao banco e conta como atividade.
+# O Supabase pausa projetos gratuitos que ficam sem atividade (~7 dias). Este workflow roda
+# duas vezes por dia, chama public.ping() (migração 20261214000100), que chega de fato ao
+# banco, e confere se o site na Vercel responde.
 #
-# Segredos necessários (Settings > Secrets and variables > Actions):
+# Segredos obrigatórios (Settings > Secrets and variables > Actions):
 #   SUPABASE_URL       — mesmo valor de VITE_SUPABASE_URL
 #   SUPABASE_ANON_KEY  — mesmo valor de VITE_SUPABASE_ANON_KEY (chave pública)
 #
-# A função só responde "ok": não lê nenhuma tabela nem dado de paciente.
-# Se o workflow falhar, o GitHub manda e-mail ao dono do repositório. Não ignore:
-# depois de ~7 dias sem atividade o Supabase pausa o projeto grátis.
+# Segredos opcionais:
+#   SITE_URL               — endereço do site na Vercel (padrão: https://web-5k2p.vercel.app)
+#   SUPABASE_ACCESS_TOKEN  — token pessoal do Supabase (supabase.com/dashboard/account/tokens).
+#   SUPABASE_PROJECT_REF   — código do projeto (a parte antes de .supabase.co na URL).
+#   Com os dois últimos, se o projeto já estiver pausado o workflow pede a restauração
+#   automaticamente e tenta de novo.
+#
+# Se o workflow falhar, o GitHub manda e-mail ao dono do repositório. Não ignore.
+# Atenção: o GitHub desativa workflows agendados em repositórios sem nenhum commit por
+# 60 dias. Se isso acontecer, reative em Actions > Supabase keep-alive > Enable workflow.
 
 name: Supabase keep-alive
 
 on:
   schedule:
-    - cron: '17 11 * * *'    # todo dia, 08:17 em Brasília
+    - cron: '17 11 * * *'    # 08:17 em Brasília
+    - cron: '17 23 * * *'    # 20:17 em Brasília
   workflow_dispatch:          # permite rodar manualmente pela aba Actions
 
 permissions: {}
 
+concurrency:
+  group: supabase-keepalive
+  cancel-in-progress: false
+
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      SITE_URL: ${{ secrets.SITE_URL }}
     steps:
-      - name: Consulta leve ao banco
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      - name: Consulta leve ao banco (com restauração automática, se configurada)
         run: |
           if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
             echo "::error::Defina os segredos SUPABASE_URL e SUPABASE_ANON_KEY."
             exit 1
           fi
+          SUPABASE_URL="${SUPABASE_URL%/}"
 
-          status=$(curl -sS -o resposta.json -w '%{http_code}' -X POST \
-            "$SUPABASE_URL/rest/v1/rpc/ping" \
-            -H "apikey: $SUPABASE_ANON_KEY" \
-            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
-            -H "Content-Type: application/json" -d '{}') || status=000
+          ping() {
+            curl -sS --max-time 20 -o resposta.json -w '%{http_code}' -X POST \
+              "$SUPABASE_URL/rest/v1/rpc/ping" \
+              -H "apikey: $SUPABASE_ANON_KEY" \
+              -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+              -H "Content-Type: application/json" -d '{}' 2>erro.txt || echo 000
+          }
 
-          echo "HTTP $status"
-          cat resposta.json 2>/dev/null; echo
+          tentar() {  # $1 = número de tentativas, $2 = espera entre elas (s)
+            for i in $(seq 1 "$1"); do
+              status=$(ping)
+              echo "Tentativa $i: HTTP $status"
+              [ "$status" = "200" ] && return 0
+              cat erro.txt resposta.json 2>/dev/null; echo
+              [ "$i" -lt "$1" ] && sleep "$2"
+            done
+            return 1
+          }
 
-          # 200 = banco respondeu. Qualquer outra coisa (projeto pausado, apagado,
-          # segredo errado) é falha, e o GitHub avisa por e-mail.
-          if [ "$status" != "200" ]; then
-            echo "::error::O banco não respondeu ($status). Confira no Supabase se o projeto está ativo e se os segredos SUPABASE_URL e SUPABASE_ANON_KEY são do projeto atual."
-            exit 1
+          if tentar 3 20; then
+            echo "Banco respondeu: projeto ativo."
+            exit 0
           fi
-          echo "Banco respondeu: projeto ativo."
+
+          # Não respondeu: provavelmente pausado. Tenta restaurar, se houver token.
+          if [ -n "$SUPABASE_ACCESS_TOKEN" ] && [ -n "$SUPABASE_PROJECT_REF" ]; then
+            echo "Pedindo restauração do projeto $SUPABASE_PROJECT_REF ..."
+            rc=$(curl -sS --max-time 30 -o restore.json -w '%{http_code}' -X POST \
+              "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/restore" \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+              -H "Content-Type: application/json" -d '{}' || echo 000)
+            echo "Restauração: HTTP $rc"; cat restore.json 2>/dev/null; echo
+            echo "Aguardando o projeto subir (até ~10 min)..."
+            if tentar 20 30; then
+              echo "::warning::O projeto estava pausado e foi restaurado automaticamente."
+              exit 0
+            fi
+          fi
+
+          echo "::error::O banco não respondeu. Confira no Supabase se o projeto está ativo (Restore project) e se os segredos SUPABASE_URL e SUPABASE_ANON_KEY são do projeto atual."
+          exit 1
+
+      - name: Confere o site na Vercel
+        run: |
+          url="${SITE_URL:-https://web-5k2p.vercel.app}"
+          for i in 1 2 3; do
+            status=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$url" || echo 000)
+            echo "Tentativa $i: $url -> HTTP $status"
+            [ "$status" = "200" ] && { echo "Site no ar."; exit 0; }
+            sleep 15
+          done
+          echo "::error::O site $url não respondeu 200. Confira o deploy na Vercel."
+          exit 1
